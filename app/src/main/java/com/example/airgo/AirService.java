@@ -17,7 +17,10 @@ public class AirService extends AccessibilityService {
         if (pkg.equals(last)) return;
         last = pkg;
         Set<String> t = Util.targets(this);
-        if (t.contains(pkg)) Util.setAirplane(this, true);
+        if (!t.contains(pkg)) return;
+        // Если включена опция «только без VPN» и VPN активен — режим полёта не включаем
+        if (Util.noVpnOnly(this) && Util.isVpnActive(this)) return;
+        Util.setAirplane(this, true);
     }
 
     @Override

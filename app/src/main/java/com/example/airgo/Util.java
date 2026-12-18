@@ -3,6 +3,9 @@ package com.example.airgo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.provider.Settings;
 
 import java.util.HashSet;
@@ -27,6 +30,29 @@ public class Util {
             if (!p.trim().isEmpty()) s.add(p.trim());
         }
         return s;
+    }
+
+    /** Включать режим полёта только когда VPN не активен (по умолчанию — да). */
+    static boolean noVpnOnly(Context c) {
+        return prefs(c).getBoolean("novpn", true);
+    }
+
+    static void setNoVpnOnly(Context c, boolean v) {
+        prefs(c).edit().putBoolean("novpn", v).apply();
+    }
+
+    /** true, если сейчас есть активное VPN-подключение. Нужен ACCESS_NETWORK_STATE. */
+    @SuppressWarnings("deprecation")
+    static boolean isVpnActive(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     /** Включает/выключает режим полёта. Сначала через WRITE_SECURE_SETTINGS, потом через root. */

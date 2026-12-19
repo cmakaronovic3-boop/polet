@@ -55,7 +55,7 @@ public class Util {
         return false;
     }
 
-    /** Включает/выключает режим полёта. Сначала через WRITE_SECURE_SETTINGS, потом через root. */
+    /** Включает/выключает режим полёта: WRITE_SECURE_SETTINGS, а также Shizuku или root, если доступны. */
     static boolean setAirplane(Context c, boolean on) {
         boolean ok = false;
         try {
@@ -67,9 +67,14 @@ public class Util {
                 c.sendBroadcast(i);
             } catch (Exception ignored) { }
         } catch (Exception ignored) { }
+
+        final String cmd = "cmd connectivity airplane-mode " + (on ? "enable" : "disable");
+        new Thread(() -> {
+            if (ShizukuHelper.granted()) ShizukuHelper.run(cmd);
+        }).start();
+
         try {
-            Runtime.getRuntime().exec(new String[]{"su", "-c",
-                    "cmd connectivity airplane-mode " + (on ? "enable" : "disable")});
+            Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
         } catch (Exception ignored) { }
         return ok;
     }

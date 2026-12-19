@@ -170,6 +170,14 @@ public class MainActivity extends Activity {
         root.addView(c4);
 
         setContentView(sv);
+
+        ShizukuHelper.listen(() -> grantViaShizuku());
+    }
+
+    @Override
+    protected void onDestroy() {
+        ShizukuHelper.unlisten();
+        super.onDestroy();
     }
 
     @Override
@@ -186,6 +194,26 @@ public class MainActivity extends Activity {
         permBox.addView(text(desc, 12, SUB, false));
     }
 
+    void grantViaShizuku() {
+        if (!ShizukuHelper.available()) {
+            Toast.makeText(this, "Shizuku не запущен. Откройте Shizuku и запустите его.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!ShizukuHelper.granted()) {
+            ShizukuHelper.request(100);
+            Toast.makeText(this, "Разрешите доступ AirGo в окне Shizuku", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final String pkg = getPackageName();
+        new Thread(() -> {
+            boolean ok = ShizukuHelper.run("pm grant " + pkg + " " + WSS);
+            runOnUiThread(() -> {
+                Toast.makeText(this, ok ? "Право выдано" : "Не удалось выдать право", Toast.LENGTH_LONG).show();
+                refreshPerms();
+            });
+        }).start();
+    }
+
     void refreshPerms() {
         permBox.removeAllViews();
 
@@ -197,8 +225,14 @@ public class MainActivity extends Activity {
                 == PackageManager.PERMISSION_GRANTED;
 
         permRow("1. android.permission.WRITE_SECURE_SETTINGS", wss,
-                "Нужно, чтобы включать режим полёта. Выдаётся один раз с компьютера по ADB (на телефоне включена отладка по USB).");
+                "Нужно, чтобы включать режим полёта. Выдаётся один раз: кнопкой ниже через Shizuku или командой ADB.");
         if (!wss) {
+            permBox.addView(btn("Выдать через Shizuku (без ADB)", true, x -> grantViaShizuku()));
+            boolean up = ShizukuHelper.available();
+            TextView st = text("Shizuku: " + (up ? "запущен, доступ для AirGo " + (ShizukuHelper.granted() ? "выдан" : "не выдан") : "не запущен"), 12, SUB, false);
+            st.setPadding(0, dp(6), 0, dp(8));
+            permBox.addView(st);
+
             TextView cmd = text(ADB_CMD, 12, TXT, false);
             cmd.setTypeface(Typeface.MONOSPACE);
             cmd.setTextIsSelectable(true);
@@ -227,7 +261,7 @@ public class MainActivity extends Activity {
         permRow("3. android.permission.ACCESS_NETWORK_STATE", net,
                 "Нужно, чтобы определять, включён ли VPN. Выдаётся автоматически при установке, делать ничего не нужно.");
 
-        TextView note = text("Вместо пункта 1 можно использовать root-доступ (su), тогда ADB не нужен.", 12, SUB, false);
+        TextView note = text("Вместо пункта 1 можно использовать root-доступ (su). Если доступ в Shizuku выдан, режим полёта переключается и через него.", 12, SUB, false);
         note.setPadding(0, dp(12), 0, 0);
         permBox.addView(note);
     }
